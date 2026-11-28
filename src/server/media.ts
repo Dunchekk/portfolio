@@ -46,6 +46,7 @@ export async function publicMedia(id: string) {
         { blocks: { some: { project: { status: 'PUBLISHED' } } } },
         { covers: { some: { status: 'PUBLISHED' } } },
         { news: { some: { published: true } } },
+        { shopBooks: { some: { published: true } } },
       ],
     },
   });
