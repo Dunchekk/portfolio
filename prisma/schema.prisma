@@ -127,3 +127,40 @@ model ShopBook {
   @@index([published, createdAt, id])
   @@index([coverId])
 }
+
+enum ShopOrderStatus {
+  AWAITING_PAYMENT
+  PAID
+  CANCELED
+}
+
+model ShopOrder {
+  id                String @id @db.Uuid
+  sessionHash       String @db.Char(64)
+  checkoutKey       String @db.Uuid
+  status            ShopOrderStatus @default(AWAITING_PAYMENT)
+  customerName      String @db.VarChar(150)
+  email             String @db.VarChar(254)
+  phone             String @db.VarChar(16)
+  cityCode          Int
+  cityName          String @db.VarChar(200)
+  pickupCode        String @db.VarChar(32)
+  pickupAddress     String @db.VarChar(500)
+  cdekTariffCode    Int
+  originCode        String @db.VarChar(32)
+  itemsKopecks      Int
+  deliveryKopecks   Int
+  totalKopecks      Int
+  paymentPayload    Json
+  paymentId         String? @unique @db.Uuid
+  confirmationUrl   String? @db.Text
+  paymentAttemptedAt DateTime?
+  paymentCheckedAt  DateTime?
+  paidAt            DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([sessionHash, checkoutKey])
+  @@index([status, createdAt])
+  @@index([createdAt, id])
+}
