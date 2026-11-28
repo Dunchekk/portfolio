@@ -120,6 +120,7 @@ model ShopBook {
   coverId     String?
   cover       Media? @relation(fields: [coverId], references: [id], onDelete: Restrict)
   coverAlt    String @default("") @db.VarChar(200)
+  orderItems  ShopOrderItem[]
   version     Int @default(1)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -152,6 +153,7 @@ model ShopOrder {
   deliveryKopecks   Int
   totalKopecks      Int
   paymentPayload    Json
+  items             ShopOrderItem[]
   paymentId         String? @unique @db.Uuid
   confirmationUrl   String? @db.Text
   paymentAttemptedAt DateTime?
@@ -163,4 +165,22 @@ model ShopOrder {
   @@unique([sessionHash, checkoutKey])
   @@index([status, createdAt])
   @@index([createdAt, id])
+}
+
+/// Order lines retain prices and packaging even when a book is edited.
+model ShopOrderItem {
+  orderId     String @db.Uuid
+  order       ShopOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  bookId      String
+  book        ShopBook @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  title       String @db.VarChar(200)
+  quantity    Int
+  priceKopecks Int
+  weightGrams Int
+  lengthCm    Int
+  widthCm     Int
+  heightCm    Int
+
+  @@id([orderId, bookId])
+  @@index([bookId])
 }
