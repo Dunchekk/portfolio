@@ -66,6 +66,7 @@ model Media {
   blocks    ProjectBlock[]
   covers    Project[] @relation("ProjectCover")
   news      News[]
+  shopBooks ShopBook[]
 }
 /// Single editable profile; no user table for an env-configured single admin.
 model Profile {
@@ -100,4 +101,29 @@ model LoginWindow {
   id        String @id
   attempts  Int @default(0)
   expiresAt DateTime
+}
+
+/// Physical book. Stock counts copies available for new orders.
+model ShopBook {
+  id          String @id @default(cuid())
+  slug        String @unique @db.VarChar(120)
+  title       String @db.VarChar(200)
+  description String @db.Text
+  details     String @db.Text
+  priceKopecks Int
+  stock       Int
+  weightGrams Int
+  lengthCm    Int
+  widthCm     Int
+  heightCm    Int
+  published   Boolean @default(false)
+  coverId     String?
+  cover       Media? @relation(fields: [coverId], references: [id], onDelete: Restrict)
+  coverAlt    String @default("") @db.VarChar(200)
+  version     Int @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([published, createdAt, id])
+  @@index([coverId])
 }
