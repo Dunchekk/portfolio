@@ -2,128 +2,143 @@ generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
+
 datasource db {
   provider = "postgresql"
 }
+
 /// LISTED appears in the archive without a detail link; DRAFT is entirely private.
 enum PublicationStatus {
   DRAFT
   LISTED
   PUBLISHED
 }
+
 enum BlockKind {
   TEXT
   IMAGE
 }
+
 /// Editorial aggregate. Version prevents lost updates from simultaneous tabs.
 model Project {
-  id          String @id @default(cuid())
-  slug        String @unique @db.VarChar(120)
-  title       String @db.VarChar(200)
-  summary     String @default("") @db.VarChar(500)
-  date        DateTime @db.Date
-  status      PublicationStatus @default(DRAFT)
-  version     Int @default(1)
-  coverId     String?
-  cover       Media? @relation("ProjectCover", fields: [coverId], references: [id], onDelete: Restrict)
-  categories  Category[]
-  blocks      ProjectBlock[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String            @id @default(cuid())
+  slug       String            @unique @db.VarChar(120)
+  title      String            @db.VarChar(200)
+  summary    String            @default("") @db.VarChar(500)
+  date       DateTime          @db.Date
+  status     PublicationStatus @default(DRAFT)
+  version    Int               @default(1)
+  coverId    String?
+  cover      Media?            @relation("ProjectCover", fields: [coverId], references: [id], onDelete: Restrict)
+  categories Category[]
+  blocks     ProjectBlock[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
   @@index([status, date, id])
 }
+
 /// Reusable classification for archive filters.
 model Category {
-  id       String @id @default(cuid())
-  name     String @unique @db.VarChar(80)
+  id       String    @id @default(cuid())
+  name     String    @unique @db.VarChar(80)
   projects Project[]
 }
+
 /// Ordered within an explicit desktop column (0..2). Payload is checked in SQL.
 model ProjectBlock {
-  id        String @id @default(cuid())
+  id        String    @id @default(cuid())
   projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
   column    Int
   position  Int
   kind      BlockKind
-  text      String? @db.Text
+  text      String?   @db.Text
   mediaId   String?
-  media     Media? @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  alt       String @default("") @db.VarChar(500)
-  caption   String @default("") @db.VarChar(1000)
+  media     Media?    @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  alt       String    @default("") @db.VarChar(500)
+  caption   String    @default("") @db.VarChar(1000)
+
   @@unique([projectId, column, position])
   @@index([mediaId])
 }
+
 /// Immutable normalized image. Files live outside the public directory.
 model Media {
-  id        String @id @default(cuid())
-  key       String @unique
+  id        String         @id @default(cuid())
+  key       String         @unique
   width     Int
   height    Int
   bytes     Int
   mime      String
-  createdAt DateTime @default(now())
+  createdAt DateTime       @default(now())
   blocks    ProjectBlock[]
-  covers    Project[] @relation("ProjectCover")
+  covers    Project[]      @relation("ProjectCover")
   news      News[]
   shopBooks ShopBook[]
 }
+
 /// Single editable profile; no user table for an env-configured single admin.
 model Profile {
-  id        String @id @default("main")
-  name      String @default("Portfolio") @db.VarChar(120)
-  about     String @default("") @db.Text
-  contact   String @default("") @db.Text
-  version   Int @default(1)
+  id        String   @id @default("main")
+  name      String   @default("Portfolio") @db.VarChar(120)
+  about     String   @default("") @db.Text
+  contact   String   @default("") @db.Text
+  version   Int      @default(1)
   updatedAt DateTime @updatedAt
 }
+
 model News {
-  id        String @id @default(cuid())
-  title     String @db.VarChar(200)
-  text      String @db.Text
+  id        String   @id @default(cuid())
+  title     String   @db.VarChar(200)
+  text      String   @db.Text
   date      DateTime @db.Date
-  published Boolean @default(false)
+  published Boolean  @default(false)
   mediaId   String?
-  media     Media? @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  version   Int @default(1)
+  media     Media?   @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  version   Int      @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
   @@index([published, date])
 }
+
 /// Only a SHA-256 digest of the random cookie token is stored.
 model AdminSession {
-  tokenHash String @id
+  tokenHash String   @id
   expiresAt DateTime
+
   @@index([expiresAt])
 }
+
 /// Shared fixed-window throttle survives process restarts and multiple instances.
 model LoginWindow {
-  id        String @id
-  attempts  Int @default(0)
+  id        String   @id
+  attempts  Int      @default(0)
   expiresAt DateTime
 }
 
 /// Physical book. Stock counts copies available for new orders.
 model ShopBook {
-  id          String @id @default(cuid())
-  slug        String @unique @db.VarChar(120)
-  title       String @db.VarChar(200)
-  description String @db.Text
-  details     String @db.Text
+  id           String          @id @default(cuid())
+  slug         String          @unique @db.VarChar(120)
+  title        String          @db.VarChar(200)
+  description  String          @db.Text
+  details      String          @db.Text
   priceKopecks Int
-  stock       Int
-  weightGrams Int
-  lengthCm    Int
-  widthCm     Int
-  heightCm    Int
-  published   Boolean @default(false)
-  coverId     String?
-  cover       Media? @relation(fields: [coverId], references: [id], onDelete: Restrict)
-  coverAlt    String @default("") @db.VarChar(200)
-  orderItems  ShopOrderItem[]
-  version     Int @default(1)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  stock        Int
+  weightGrams  Int
+  lengthCm     Int
+  widthCm      Int
+  heightCm     Int
+  published    Boolean         @default(false)
+  coverId      String?
+  cover        Media?          @relation(fields: [coverId], references: [id], onDelete: Restrict)
+  coverAlt     String          @default("") @db.VarChar(200)
+  orderItems   ShopOrderItem[]
+  version      Int             @default(1)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   @@index([published, createdAt, id])
   @@index([coverId])
@@ -136,31 +151,32 @@ enum ShopOrderStatus {
 }
 
 model ShopOrder {
-  id                String @id @db.Uuid
-  sessionHash       String @db.Char(64)
-  checkoutKey       String @db.Uuid
-  status            ShopOrderStatus @default(AWAITING_PAYMENT)
-  customerName      String @db.VarChar(150)
-  email             String @db.VarChar(254)
-  phone             String @db.VarChar(16)
-  cityCode          Int
-  cityName          String @db.VarChar(200)
-  pickupCode        String @db.VarChar(32)
-  pickupAddress     String @db.VarChar(500)
-  cdekTariffCode    Int
-  originCode        String @db.VarChar(32)
-  itemsKopecks      Int
-  deliveryKopecks   Int
-  totalKopecks      Int
-  paymentPayload    Json
-  items             ShopOrderItem[]
-  paymentId         String? @unique @db.Uuid
-  confirmationUrl   String? @db.Text
+  id                 String          @id @db.Uuid
+  sessionHash        String          @db.Char(64)
+  checkoutKey        String          @db.Uuid
+  status             ShopOrderStatus @default(AWAITING_PAYMENT)
+  customerName       String          @db.VarChar(150)
+  email              String          @db.VarChar(254)
+  phone              String          @db.VarChar(16)
+  cityCode           Int
+  cityName           String          @db.VarChar(200)
+  pickupCode         String          @db.VarChar(32)
+  pickupAddress      String          @db.VarChar(500)
+  cdekTariffCode     Int
+  originCode         String          @db.VarChar(32)
+  itemsKopecks       Int
+  deliveryKopecks    Int
+  totalKopecks       Int
+  paymentPayload     Json
+  shipment           ShopShipment?
+  items              ShopOrderItem[]
+  paymentId          String?         @unique @db.Uuid
+  confirmationUrl    String?         @db.Text
   paymentAttemptedAt DateTime?
-  paymentCheckedAt  DateTime?
-  paidAt            DateTime?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  paymentCheckedAt   DateTime?
+  paidAt             DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   @@unique([sessionHash, checkoutKey])
   @@index([status, createdAt])
@@ -169,18 +185,35 @@ model ShopOrder {
 
 /// Order lines retain prices and packaging even when a book is edited.
 model ShopOrderItem {
-  orderId     String @db.Uuid
-  order       ShopOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  bookId      String
-  book        ShopBook @relation(fields: [bookId], references: [id], onDelete: Restrict)
-  title       String @db.VarChar(200)
-  quantity    Int
+  orderId      String    @db.Uuid
+  order        ShopOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  bookId       String
+  book         ShopBook  @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  title        String    @db.VarChar(200)
+  quantity     Int
   priceKopecks Int
-  weightGrams Int
-  lengthCm    Int
-  widthCm     Int
-  heightCm    Int
+  weightGrams  Int
+  lengthCm     Int
+  widthCm      Int
+  heightCm     Int
 
   @@id([orderId, bookId])
   @@index([bookId])
+}
+
+enum ShopShipmentStatus {
+  REGISTERING
+  REGISTERED
+  REVIEW
+  REJECTED
+}
+
+model ShopShipment {
+  orderId        String             @id @db.Uuid
+  order          ShopOrder          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  status         ShopShipmentStatus @default(REGISTERING)
+  providerId     String?            @unique @db.Uuid
+  trackingNumber String?            @db.VarChar(24)
+  carrierStatus  String?            @db.VarChar(80)
+  updatedAt      DateTime           @updatedAt
 }
