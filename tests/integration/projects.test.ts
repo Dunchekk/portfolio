@@ -51,3 +51,18 @@ it('persists drafts privately, publishes atomically, prevents stale edits and re
   expect(await getPublishedProject(input.slug)).toBeNull();
   expect(await publicMedia(mediaId)).toBeNull();
 });
+it('rolls back metadata and blocks together when a foreign key is invalid', async () => {
+  const id = await saveProject({ ...input, slug: 'rollback-project' });
+  await expect(
+    saveProject({
+      ...input,
+      id,
+      version: 1,
+      slug: 'rollback-project',
+      title: 'Must rollback',
+      blocks: [{ kind: 'IMAGE', column: 0, mediaId: 'missing', alt: 'Missing', caption: '' }],
+    }),
+  ).rejects.toThrow();
+  expect((await getProject(id))?.title).toBe(input.title);
+  expect((await getProject(id))?.version).toBe(1);
+});
