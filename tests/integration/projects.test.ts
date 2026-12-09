@@ -66,3 +66,21 @@ it('rolls back metadata and blocks together when a foreign key is invalid', asyn
   expect((await getProject(id))?.title).toBe(input.title);
   expect((await getProject(id))?.version).toBe(1);
 });
+it('database constraints reject invalid column payloads', async () => {
+  const id = await saveProject({ ...input, slug: 'constraint-project' });
+  await expect(
+    db().projectBlock.create({
+      data: { projectId: id, column: 4, position: 0, kind: 'TEXT', text: 'Invalid' },
+    }),
+  ).rejects.toThrow();
+});
+it('does not accept uploaded SVG or disguised HTML', async () => {
+  await expect(
+    storeImage(
+      new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'a.jpg', { type: 'image/jpeg' }),
+    ),
+  ).rejects.toThrow();
+  await expect(
+    storeImage(new File(['<script>alert(1)</script>'], 'a.png', { type: 'image/png' })),
+  ).rejects.toThrow();
+});
