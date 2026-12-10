@@ -19,6 +19,7 @@
     "db:local": "tsx scripts/local-db.ts",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "tsx scripts/test-db.ts --e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:integration": "tsx scripts/test-db.ts"
