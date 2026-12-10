@@ -101,3 +101,31 @@ test('admin publishes formatted content and images, filters it, then withdraws i
   await anonymous.close();
 });
 
+test('profile and news can be edited without source changes', async ({ page }) => {
+  await page.goto('/admin/login');
+  await page.getByLabel('Логин', { exact: true }).fill('test-admin');
+  await page.getByLabel('Пароль', { exact: true }).fill(process.env.E2E_PASSWORD!);
+  await page.getByRole('button', { name: 'Войти', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.getByRole('link', { name: 'About и контакты' }).click();
+  await page.getByLabel('Название сайта').fill('My portfolio');
+  await page.getByLabel('About', { exact: true }).fill('About **my work**.');
+  await page.getByLabel('Контакты', { exact: true }).fill('[Email](mailto:hello@example.com)');
+  await page.getByRole('button', { name: 'Сохранить профиль' }).click();
+  await expect(page.getByRole('status')).toHaveText('Сохранено.');
+  await page.goto('/about');
+  await expect(page.getByText('my work', { exact: true })).toBeVisible();
+  await page.goto('/contact');
+  await expect(page.getByRole('link', { name: 'Email', exact: true })).toHaveAttribute(
+    'href',
+    'mailto:hello@example.com',
+  );
+  await page.goto('/admin/news');
+  await page.getByLabel('Заголовок').fill('First news');
+  await page.getByLabel('Текст новости', { exact: true }).fill('News **body**.');
+  await page.getByLabel('Опубликовать', { exact: true }).check();
+  await page.getByRole('button', { name: 'Сохранить новость' }).click();
+  await expect(page.getByRole('status')).toHaveText('Сохранено.');
+  await page.goto('/news');
+  await expect(page.getByRole('heading', { name: 'First news' })).toBeVisible();
+});
