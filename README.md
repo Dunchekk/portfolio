@@ -70,3 +70,57 @@ npm run dev
   автоматической очистки медиа и безвозвратного удаления проектов нет.
   Для снятия материала с сайта достаточно черновика.
 
+## Структура
+
+```text
+src/app/          маршруты, серверные страницы, Server Actions, HTTP выдача файлов
+src/components/   публичный интерфейс и клиентские редакторы, CSS Modules
+src/domain/       схемы входных данных, правила абзацев/порядка/ссылок
+src/server/       операции с контентом, Prisma, аутентификация, обработка медиа
+prisma/           модели и SQL-миграции, включая CHECK constraints
+scripts/          локальная БД, настройка админа, изолированные тестовые базы
+ tests/           unit / integration / e2e
+```
+
+Подробности: [архитектура](docs/architecture.md), [безопасность и размещение](docs/security.md),
+[исследование референса](docs/reference.md). Проверки входных данных и правила
+контента не находятся в JSX. Компоненты не выполняют SQL; записи проходят через
+Server Actions и серверные операции. Prisma скрыт за серверной границей.
+
+## Проверки
+
+```sh
+npm run typecheck
+npm run format:check
+npm test
+npm run build
+npm audit
+```
+
+Интеграционные и браузерные проверки создают новую временную БД, применяют
+миграции и удаляют **только свою** БД после завершения. Основные данные не трогаются.
+Нужен локальный PostgreSQL с правом CREATE DATABASE:
+
+```sh
+export TEST_DATABASE_URL='postgresql://portfolio:portfolio@127.0.0.1:5434/postgres'
+npm run test:integration
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
+E2E используют отдельный порт 3100, временные загрузки и свои тестовые учётные
+данные. Не запускайте Playwright напрямую против основной базы. При аварийном
+завершении процесса может остаться БД `portfolio_test_*`; удалять её следует
+только убедившись, что соответствующий тест уже остановлен.
+
+В `.github/workflows/ci.yml` подготовлен будущий GitHub Actions workflow:
+unit, format, types, production build, PostgreSQL integration и Chromium e2e.
+Сейчас ничего не отправлено на GitHub.
+
+## Изменения базы
+
+После изменения `prisma/schema.prisma`: `npm run db:dev -- --name description`.
+Проверьте SQL, особенно ручные ограничения из начальной миграции, и закоммитьте
+миграцию. Для применения существующих миграций используйте `npm run db:migrate`.
+Не применяйте `db push` к рабочим данным.
